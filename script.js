@@ -124,7 +124,7 @@
       renderAnalysis(); selectTab('analyze'); $('#inputText').focus();
       $('#analysisStatus').textContent = t('transferAnalysis');
     }
-    uiRevision++; $('#copyStatus').textContent = '';
+    resetCopyStatus();
   }
   function syncEditorInputs() {
     const input = editor.read().input;
@@ -192,7 +192,12 @@
   }
   function render() { renderAnalysis(); renderGenerated(); renderComposer(); $('#copyStatus').textContent = ''; }
   function change(key, value) { store.set(key, value); render(); }
+  function resetCopyStatus() {
+    uiRevision++;
+    $('#copyStatus').textContent = '';
+  }
   async function copyText(text) {
+    resetCopyStatus();
     const revision = `${store.read().revision}/${editor.read().revision}/${uiRevision}`;
     let key = 'copied';
     try {
@@ -202,6 +207,7 @@
     if (revision === `${store.read().revision}/${editor.read().revision}/${uiRevision}`) $('#copyStatus').textContent = t(key);
   }
   function selectTab(name, focus = false) {
+    resetCopyStatus();
     $$('[role="tab"]').forEach(tab => {
       const active = tab.dataset.tab === name;
       tab.setAttribute('aria-selected', String(active));
@@ -258,7 +264,7 @@
   function editDraft(field, value) {
     editor.set(field, value); composePage = 0; activeLetter = 0; renderComposer(); $('#copyStatus').textContent = '';
   }
-  $('#composeText').addEventListener('compositionstart', () => { composing = true; uiRevision++; renderComposer(); });
+  $('#composeText').addEventListener('compositionstart', () => { composing = true; resetCopyStatus(); renderComposer(); });
   $('#composeText').addEventListener('compositionend', event => { composing = false; editDraft('text', event.target.value); });
   $('#composeText').addEventListener('input', event => {
     if (!event.isComposing && !composing) editDraft('text', event.target.value);

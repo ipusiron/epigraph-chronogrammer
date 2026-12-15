@@ -70,6 +70,21 @@ def check_composer(page):
     expected = page.locator('#composeMemo').input_value()
     page.wait_for_function('text => window.lastCopied === text', arg=expected)
     assert '2006' in expected and '2024' in expected and 'MMVI' in expected
+    # The earlier request must not replace the outcome of the more recent one.
+    page.evaluate("""() => {
+      window.originalWrite = navigator.clipboard.writeText;
+      window.requests = [];
+      navigator.clipboard.writeText = () => new Promise((resolve, reject) => requests.push({resolve, reject}));
+    }""")
+    page.locator('#composeCopy').click()
+    assert not page.locator('#copyStatus').text_content()
+    page.locator('#composeMemoCopy').click()
+    page.evaluate('requests[1].reject()')
+    failure = page.evaluate('ChronogramMessages[document.documentElement.lang].copyFailed')
+    assert page.locator('#copyStatus').text_content() == failure
+    page.evaluate('requests[0].resolve()')
+    assert page.locator('#copyStatus').text_content() == failure
+    page.evaluate('() => { navigator.clipboard.writeText = originalWrite; }')
     page.locator('#languageToggle').click()
     assert page.locator('#composeText').input_value() == 'MMVI'
     assert '2006' in page.locator('#composeStatus').inner_text()
